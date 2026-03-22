@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apuração IR — CFD</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:         #f2f4f7;
+  --surface:    #ffffff;
+  --surface2:   #f0f2f5;
+  --surface3:   #e6e9ef;
+  --border:     #dde1ea;
+  --border2:    #c5cad6;
+  --text:       #18202e;
+  --muted:      #7a8299;
+  --muted2:     #55607a;
+  --accent:     #16a34a;
+  --accent-dim: #16a34a14;
+  --danger:     #dc2626;
+  --danger-dim: #dc262614;
+  --blue:       #4f46e5;
+  --blue-dim:   #4f46e514;
+  --orange:     #d95e00;
+  --orange-dim: #d95e0010;
+  --warn:       #92400e;
+  --warn-dim:   #92400e10;
+  --purple:     #7c3aed;
+  --purple-dim: #7c3aed12;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px; min-height: 100vh; padding-bottom: 80px; }
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ── HEADER ── */
+.header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 18px 40px; position: sticky; top: 0; z-index: 100; box-shadow: 0 1px 6px rgba(0,0,0,0.07); }
+.header-inner { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.logo h1 { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 800; color: var(--text); letter-spacing: -0.3px; line-height: 1; }
+.logo h1 em { color: var(--orange); font-style: normal; }
+.logo p { color: var(--muted); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; margin-top: 3px; }
+.logo { flex: 1; min-width: 160px; }
+.hcontrols { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+
+select.ctrl { background: var(--surface2); border: 1px solid var(--border2); color: var(--text); padding: 6px 11px; font-family: 'DM Mono', monospace; font-size: 12px; border-radius: 6px; cursor: pointer; outline: none; }
+select.ctrl:focus { border-color: var(--orange); }
+
+.btn { padding: 6px 15px; border-radius: 6px; border: none; font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.14s; white-space: nowrap; }
+.btn-primary { background: var(--orange); color: #fff; }
+.btn-primary:hover { background: #b85000; }
+.btn-outline { background: transparent; color: var(--muted2); border: 1px solid var(--border2); }
+.btn-outline:hover { background: var(--surface2); color: var(--text); }
+
+/* ── LAYOUT ── */
+.wrap { max-width: 1280px; margin: 0 auto; padding: 26px 40px 0; }
+@media (max-width: 860px) { .wrap { padding: 14px 14px 0; } .header { padding: 14px 16px; } }
+
+/* ── BADGE ── */
+.month-badge { display: inline-flex; align-items: center; gap: 9px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 16px; margin-bottom: 20px; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); animation: pulse 2s infinite; flex-shrink: 0; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ── CARD ── */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 18px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+.card-header { padding: 13px 20px 11px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; background: var(--surface2); }
+.card-icon { width: 27px; height: 27px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+.card-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--text); flex: 1; }
+.card-sub { color: var(--muted); font-size: 10px; letter-spacing: 0.4px; text-transform: uppercase; margin-top: 1px; }
+.card-body { padding: 18px 20px; }
+
+/* ── TAGS ── */
+.tag { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 4px; letter-spacing: 0.3px; white-space: nowrap; border: 1px solid; display: inline-block; }
+.tag-orange { background: var(--orange-dim); color: var(--orange); border-color: #d95e0033; }
+.tag-blue   { background: var(--blue-dim);   color: var(--blue);   border-color: #4f46e533; }
+.tag-green  { background: var(--accent-dim); color: var(--accent); border-color: #16a34a33; }
+.tag-danger { background: var(--danger-dim); color: var(--danger); border-color: #dc262633; }
+.tag-warn   { background: var(--warn-dim);   color: var(--warn);   border-color: #92400e33; }
+.tag-purple { background: var(--purple-dim); color: var(--purple); border-color: #7c3aed33; }
+
+/* ── FIELDS ── */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-bottom: 13px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 13px; margin-bottom: 13px; }
+.grid4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 13px; margin-bottom: 13px; }
+@media (max-width: 700px) { .grid2,.grid3,.grid4 { grid-template-columns: 1fr; } }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); }
+.field input, .field select {
+  background: var(--surface2); border: 1px solid var(--border2); color: var(--text);
+  padding: 8px 11px; font-family: 'DM Mono', monospace; font-size: 13px;
+  border-radius: 7px; outline: none; transition: border-color 0.14s, box-shadow 0.14s; width: 100%;
+}
+.field input:focus, .field select:focus { border-color: var(--orange); box-shadow: 0 0 0 3px var(--orange-dim); }
+.field input.neg { color: var(--danger); }
+.field input.pos { color: var(--accent); }
+
+/* ── SEP ── */
+.sep { height: 1px; background: var(--border); margin: 15px 0; }
+
+/* ── RESULT ROWS ── */
+.rrow { display: flex; align-items: center; justify-content: space-between; padding: 9px 13px; border-radius: 8px; margin-bottom: 7px; border: 1px solid transparent; }
+.rrow.pos     { background: var(--accent-dim); border-color: #16a34a28; }
+.rrow.neg     { background: var(--danger-dim); border-color: #dc262628; }
+.rrow.neutral { background: var(--surface2);   border-color: var(--border); }
+.rrow.orange  { background: var(--orange-dim); border-color: #d95e0028; }
+.rrow.purple  { background: var(--purple-dim); border-color: #7c3aed28; }
+.rlabel { color: var(--muted2); font-size: 11px; }
+.rvalue { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 600; }
+.rrow.pos .rvalue     { color: var(--accent); }
+.rrow.neg .rvalue     { color: var(--danger); }
+.rrow.neutral .rvalue { color: var(--text); }
+.rrow.orange .rvalue  { color: var(--orange); }
+.rrow.purple .rvalue  { color: var(--purple); }
+
+/* ── ONDE LANÇAR ── */
+.onde { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-top: 14px; }
+.onde-hd { background: var(--surface3); padding: 8px 15px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.9px; color: var(--muted); border-bottom: 1px solid var(--border); }
+.onde-row { padding: 10px 15px; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: start; }
+.onde-row:last-child { border-bottom: none; }
+.onde-txt { font-size: 12px; color: var(--text); line-height: 1.6; }
+.onde-txt strong { display: block; font-size: 11px; margin-bottom: 1px; font-weight: 600; }
+
+/* ── INFO BOX ── */
+.ibox { border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 11px; line-height: 1.7; border: 1px solid; }
+.ibox.blue   { background: var(--blue-dim);   color: var(--blue);   border-color: #4f46e530; }
+.ibox.warn   { background: var(--warn-dim);   color: var(--warn);   border-color: #92400e30; }
+.ibox strong { color: var(--text); }
+
+/* ── DEPÓSITOS/SAQUES TABLE ── */
+.mov-table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+.mov-table th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); padding: 7px 10px; border-bottom: 1px solid var(--border); background: var(--surface2); text-align: left; }
+.mov-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.mov-table tr:last-child td { border-bottom: none; }
+.mov-table input, .mov-table select {
+  background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+  padding: 5px 8px; font-family: 'DM Mono', monospace; font-size: 12px;
+  border-radius: 5px; outline: none; width: 100%; transition: border-color 0.13s;
+}
+.mov-table input:focus, .mov-table select:focus { border-color: var(--orange); }
+.mov-table .del-btn { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 4px; }
+.mov-table .del-btn:hover { background: var(--danger-dim); }
+.add-mov-btn { margin-top: 8px; background: var(--surface2); border: 1px dashed var(--border2); color: var(--muted); padding: 6px 14px; border-radius: 6px; cursor: pointer; font-family: 'DM Mono', monospace; font-size: 12px; transition: all 0.13s; }
+.add-mov-btn:hover { border-color: var(--orange); color: var(--orange); background: var(--orange-dim); }
+
+/* ── PAINEL ANUAL ── */
+.anual-card { background: var(--surface); border: 1px solid #d95e0044; border-radius: 12px; overflow: hidden; margin-bottom: 18px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+.anual-header { background: linear-gradient(90deg, var(--orange-dim), var(--surface2)); padding: 13px 20px; border-bottom: 1px solid #d95e0020; display: flex; align-items: center; gap: 11px; flex-wrap: wrap; }
+.anual-header h3 { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; flex: 1; color: var(--text); }
+.anual-body { padding: 20px; }
+
+.meses-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 16px; }
+@media (max-width: 700px) { .meses-grid { grid-template-columns: repeat(2,1fr); } }
+.mes-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; transition: border-color 0.14s; }
+.mes-item.ativo { border-color: var(--orange); box-shadow: 0 0 0 2px var(--orange-dim); }
+.mes-nome { font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); margin-bottom: 3px; }
+.mes-val  { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; }
+.mes-sub  { font-size: 9px; color: var(--muted); margin-top: 2px; }
+
+.resumo-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 14px; margin-bottom: 16px; }
+@media (max-width: 900px) { .resumo-grid { grid-template-columns: repeat(3,1fr); } }
+@media (max-width: 600px) { .resumo-grid { grid-template-columns: 1fr 1fr; } }
+.resumo-item {}
+.resumo-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); margin-bottom: 4px; }
+.resumo-value { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; }
+.resumo-sub   { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+.total-row { display: flex; align-items: center; justify-content: space-between; border-radius: 8px; padding: 13px 17px; background: var(--orange-dim); border: 1px solid #d95e0033; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
+.total-label { font-size: 12px; color: var(--orange); }
+.total-value { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--orange); }
+
+/* ── HISTÓRICO ── */
+.hist-table { width: 100%; border-collapse: collapse; }
+.hist-table th { text-align: left; padding: 8px 13px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); border-bottom: 1px solid var(--border); background: var(--surface2); }
+.hist-table td { padding: 9px 13px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.hist-table tr:last-child td { border-bottom: none; }
+.hist-table tr:hover td { background: var(--surface2); }
+.empty-state { text-align: center; padding: 36px 20px; color: var(--muted); }
+.empty-state div { font-size: 26px; margin-bottom: 7px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <h1>Apuração <em>IR</em> — CFD</h1>
+      <p>Contratos por Diferença · IRPF Exterior</p>
+    </div>
+    <div class="hcontrols">
+      <select class="ctrl" id="selMes" onchange="trocarMes()">
+        <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+        <option value="3">Março</option><option value="4">Abril</option>
+        <option value="5">Maio</option><option value="6">Junho</option>
+        <option value="7">Julho</option><option value="8">Agosto</option>
+        <option value="9">Setembro</option><option value="10">Outubro</option>
+        <option value="11">Novembro</option><option value="12">Dezembro</option>
+      </select>
+      <select class="ctrl" id="selAno" onchange="trocarMes()">
+        <option>2023</option><option>2024</option><option selected>2025</option><option>2026</option>
+      </select>
+      <button class="btn btn-primary" onclick="salvarMes()">💾 Salvar Mês</button>
+      <button class="btn btn-outline" onclick="verHistorico()">📋 Histórico</button>
+      <button class="btn btn-outline" onclick="exportarCSV()">↓ CSV</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="month-badge">
+    <div class="dot"></div>
+    <span id="badgeTexto">—</span>
+  </div>
+
+  <div class="ibox blue">
+    <strong>Como usar:</strong> Preencha o resultado operacional, taxas, e os depósitos/saques do mês por corretora. O sistema calcula o resultado líquido real (resultado − taxas) e acumula o ano para apuração do IR de 15% no IRPF. Depósitos e saques são registrados para controle de capital, mas <b>não alteram a base de cálculo do IR</b> — apenas o resultado das operações é tributado.
+  </div>
+
+  <!-- ═══ RESULTADO DO MÊS ═══ -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:var(--orange-dim)">🌐</div>
+      <div style="flex:1">
+        <div class="card-title">Resultado Operacional do Mês</div>
+        <div class="card-sub">Resultado das operações CFD · Alíquota 15% sobre acumulado anual</div>
+      </div>
+      <span class="tag tag-orange">15% a.a.</span>
+    </div>
+    <div class="card-body">
+
+      <div class="ibox warn">
+        <strong>Regime anual:</strong> CFD é tributado pelo <b>resultado líquido acumulado no ano-calendário</b>. O IR é recolhido via DARF (cód. 0190) junto com a declaração do IRPF, até o último dia útil de abril do ano seguinte.
+      </div>
+
+      <div class="grid3">
+        <div class="field">
+          <label>Corretora</label>
+          <select id="cfdCorretora" onchange="calcular()">
+            <option value="pepperstone">Pepperstone Markets Limited</option>
+            <option value="zero">Zero Financial Pty Ltd (Zero Markets)</option>
+            <option value="tickmill">Tickmill Ltd</option>
+            <option value="activetrades">ActiveTrades PLC</option>
+            <option value="ambas">Todas (resultado consolidado)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Resultado bruto das operações (R$)</label>
+          <input type="number" id="cfdResultado" step="0.01" placeholder="0,00 — positivo = lucro · negativo = prejuízo" oninput="calcular()" />
+        </div>
+        <div class="field">
+          <label>Taxas e corretagem (R$)</label>
+          <input type="number" id="cfdTaxas" min="0" step="0.01" placeholder="0,00" oninput="calcular()" />
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label>Observação (opcional)</label>
+          <input type="text" id="cfdObs" placeholder="Ex: Índices europeus, forex..." />
+        </div>
+      </div>
+
+      <div class="sep"></div>
+
+      <div class="rrow neutral" id="cfdResMes">
+        <span class="rlabel">Resultado líquido do mês (bruto − taxas)</span>
+        <span class="rvalue">R$ 0,00</span>
+      </div>
+
+      <div class="onde">
+        <div class="onde-hd">📍 Onde lançar no IRPF — por corretora</div>
+        <div class="onde-row" style="background:var(--orange-dim)">
+          <div class="onde-txt">
+            <strong style="color:var(--orange)">Pepperstone Markets Limited</strong>
+            Ficha IRPF: <b>Rendimentos Tributáveis de Fontes no Exterior</b> · País da fonte: <b>Bahamas</b>
+          </div>
+          <span class="tag tag-orange">Bahamas</span>
+        </div>
+        <div class="onde-row" style="background:var(--blue-dim)">
+          <div class="onde-txt">
+            <strong style="color:var(--blue)">Zero Financial Pty Ltd (Zero Markets)</strong>
+            Ficha IRPF: <b>Rendimentos Tributáveis de Fontes no Exterior</b> · País da fonte: <b>Austrália</b>
+          </div>
+          <span class="tag tag-blue">Austrália</span>
+        </div>
+        <div class="onde-row" style="background:var(--purple-dim)">
+          <div class="onde-txt">
+            <strong style="color:var(--purple)">Tickmill Ltd</strong>
+            Ficha IRPF: <b>Rendimentos Tributáveis de Fontes no Exterior</b> · País da fonte: <b>Seychelles</b>
+          </div>
+          <span class="tag tag-purple">Seychelles</span>
+        </div>
+        <div class="onde-row" style="background:var(--accent-dim)">
+          <div class="onde-txt">
+            <strong style="color:var(--accent)">ActiveTrades PLC</strong>
+            Ficha IRPF: <b>Rendimentos Tributáveis de Fontes no Exterior</b> · País da fonte: <b>Reino Unido</b>
+          </div>
+          <span class="tag tag-green">Reino Unido</span>
+        </div>
+        <div class="onde-row">
+          <div class="onde-txt">
+            <strong>Recolhimento · DARF cód. 0190</strong>
+            Ganho de Capital no Exterior · Vencimento: último dia útil de abril do ano seguinte · Prejuízo de uma corretora compensa lucro de outra no mesmo ano
+          </div>
+          <span class="tag tag-warn">Cód. 0190</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══ DEPÓSITOS E SAQUES ═══ -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:var(--blue-dim)">💸</div>
+      <div style="flex:1">
+        <div class="card-title">Depósitos e Saques do Mês</div>
+        <div class="card-sub">Movimentação de capital por corretora · Não impacta base de IR</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <span class="tag tag-green" id="tagSaldoMov">Saldo: R$ 0,00</span>
+      </div>
+    </div>
+    <div class="card-body">
+
+      <div class="ibox blue" style="margin-bottom:12px">
+        <strong>Para que serve:</strong> Registre aqui cada depósito enviado e saque recebido das corretoras. Isso permite verificar se o saldo nas plataformas bate com o esperado e compor o patrimônio declarado em <b>Bens e Direitos</b> no IRPF (conta no exterior). Não entra no cálculo do IR sobre operações.
+      </div>
+
+      <table class="mov-table" id="movTable">
+        <thead>
+          <tr>
+            <th style="width:130px">Tipo</th>
+            <th style="width:180px">Corretora</th>
+            <th>Valor (R$)</th>
+            <th style="width:180px">Descrição</th>
+            <th style="width:36px"></th>
+          </tr>
+        </thead>
+        <tbody id="movBody">
+        </tbody>
+      </table>
+      <button class="add-mov-btn" onclick="adicionarMovimento()">+ Adicionar movimentação</button>
+
+      <div class="sep"></div>
+
+      <div class="grid2" style="margin-bottom:0">
+        <div class="rrow neutral" id="movResDepositos" style="margin-bottom:0">
+          <span class="rlabel">Total depositado no mês</span>
+          <span class="rvalue" style="color:var(--accent)">R$ 0,00</span>
+        </div>
+        <div class="rrow neutral" id="movResSaques" style="margin-bottom:0">
+          <span class="rlabel">Total sacado no mês</span>
+          <span class="rvalue" style="color:var(--danger)">R$ 0,00</span>
+        </div>
+      </div>
+
+      <div class="onde" style="margin-top:14px">
+        <div class="onde-hd">📍 Onde declarar no IRPF — Bens e Direitos</div>
+        <div class="onde-row">
+          <div class="onde-txt">
+            <strong>Ficha: Bens e Direitos — Grupo 06 · Código 01 (Depósito em conta corrente no exterior)</strong>
+            Informar o <b>saldo</b> em cada corretora em 31/12, convertido pelo dólar PTAX do último dia útil do ano. Lançar separadamente por corretora.
+          </div>
+          <span class="tag tag-blue">Grupo 06</span>
+        </div>
+        <div class="onde-row">
+          <div class="onde-txt">
+            <strong>Variação cambial sobre depósitos no exterior</strong>
+            Se o saldo em moeda estrangeira valorizou por variação cambial, a diferença pode ser rendimento tributável. Consulte um contador para a apuração correta.
+          </div>
+          <span class="tag tag-warn">Câmbio</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══ PAINEL ANUAL ═══ -->
+  <div class="anual-card">
+    <div class="anual-header">
+      <div style="font-size:19px">📊</div>
+      <h3>Apuração Anual Consolidada — CFD</h3>
+      <span class="tag tag-orange">IR 15% no IRPF</span>
+      <select class="ctrl" id="selAnoCFD" onchange="renderAnual()" style="margin-left:4px">
+        <option>2023</option><option>2024</option><option selected>2025</option><option>2026</option>
+      </select>
+    </div>
+    <div class="anual-body">
+
+      <div class="meses-grid" id="mesesGrid"></div>
+
+      <div class="sep"></div>
+
+      <div class="resumo-grid">
+        <div class="resumo-item">
+          <div class="resumo-label">Resultado Bruto Anual</div>
+          <div class="resumo-value" id="anualBruto" style="color:var(--muted)">R$ 0,00</div>
+          <div class="resumo-sub">Soma das operações</div>
+        </div>
+        <div class="resumo-item">
+          <div class="resumo-label">Taxas no Ano</div>
+          <div class="resumo-value" id="anualTaxas" style="color:var(--danger)">R$ 0,00</div>
+          <div class="resumo-sub">Corretagem e custos</div>
+        </div>
+        <div class="resumo-item">
+          <div class="resumo-label">Lucro Líquido Anual</div>
+          <div class="resumo-value" id="anualLiquido" style="color:var(--muted)">R$ 0,00</div>
+          <div class="resumo-sub">Base de cálculo IR</div>
+        </div>
+        <div class="resumo-item">
+          <div class="resumo-label">Depósitos no Ano</div>
+          <div class="resumo-value" id="anualDepositos" style="color:var(--accent)">R$ 0,00</div>
+          <div class="resumo-sub">Total aportado</div>
+        </div>
+        <div class="resumo-item">
+          <div class="resumo-label">Saques no Ano</div>
+          <div class="resumo-value" id="anualSaques" style="color:var(--danger)">R$ 0,00</div>
+          <div class="resumo-sub">Total retirado</div>
+        </div>
+      </div>
+
+      <div class="total-row" id="totalRow">
+        <span class="total-label">💰 IR a recolher via DARF (cód. 0190) na entrega do IRPF anual — 15% sobre o lucro líquido acumulado</span>
+        <span class="total-value" id="totalIR">R$ 0,00</span>
+      </div>
+
+      <div class="onde">
+        <div class="onde-hd">📍 Onde informar no IRPF Anual</div>
+        <div class="onde-row" style="background:var(--orange-dim)">
+          <div class="onde-txt">
+            <strong style="color:var(--orange)">Pepperstone Markets Limited — Bahamas</strong>
+            Ficha: Rendimentos Tributáveis de Fontes no Exterior · Informar lucro líquido anual desta corretora
+          </div>
+          <span class="tag tag-orange">Bahamas</span>
+        </div>
+        <div class="onde-row" style="background:var(--blue-dim)">
+          <div class="onde-txt">
+            <strong style="color:var(--blue)">Zero Financial Pty Ltd — Austrália</strong>
+            Ficha: Rendimentos Tributáveis de Fontes no Exterior · Informar lucro líquido anual desta corretora
+          </div>
+          <span class="tag tag-blue">Austrália</span>
+        </div>
+        <div class="onde-row" style="background:var(--purple-dim)">
+          <div class="onde-txt">
+            <strong style="color:var(--purple)">Tickmill Ltd — Seychelles</strong>
+            Ficha: Rendimentos Tributáveis de Fontes no Exterior · Informar lucro líquido anual desta corretora
+          </div>
+          <span class="tag tag-purple">Seychelles</span>
+        </div>
+        <div class="onde-row" style="background:var(--accent-dim)">
+          <div class="onde-txt">
+            <strong style="color:var(--accent)">ActiveTrades PLC — Reino Unido</strong>
+            Ficha: Rendimentos Tributáveis de Fontes no Exterior · Informar lucro líquido anual desta corretora
+          </div>
+          <span class="tag tag-green">Reino Unido</span>
+        </div>
+        <div class="onde-row">
+          <div class="onde-txt">
+            <strong>Imposto retido no exterior (se houver)</strong>
+            Se alguma corretora reteve imposto, informe em "Imposto Pago/Retido no Exterior" para abater do IR brasileiro
+          </div>
+          <span class="tag tag-blue">Dedução</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══ HISTÓRICO ═══ -->
+  <div class="card" id="secaoHistorico" style="display:none">
+    <div class="card-header">
+      <div class="card-icon" style="background:var(--blue-dim)">📋</div>
+      <div style="flex:1">
+        <div class="card-title">Histórico de Apurações</div>
+        <div class="card-sub">Meses salvos neste dispositivo</div>
+      </div>
+      <button class="btn btn-outline" onclick="exportarCSV()">↓ CSV</button>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="hist-table">
+        <thead>
+          <tr>
+            <th>Mês/Ano</th><th>Corretora</th><th>Res. Bruto</th>
+            <th>Taxas</th><th>Res. Líquido</th><th>Depósitos</th><th>Saques</th><th>Observação</th>
+          </tr>
+        </thead>
+        <tbody id="histBody">
+          <tr><td colspan="8"><div class="empty-state"><div>📂</div>Nenhum mês salvo ainda.</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+const MESES = ['','Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const CORRETORAS_NOME = {
+  pepperstone:  'Pepperstone',
+  zero:         'Zero Markets',
+  tickmill:     'Tickmill',
+  activetrades: 'ActiveTrades',
+  ambas:        'Todas'
+};
+
+// ── Movimentos em memória (linha da tabela)
+let movimentos = [];
+let movIdCounter = 0;
+
+function fmt(v)  { return 'R$ ' + Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtN(v) { return (v < 0 ? '- ' : '') + fmt(v); }
+function n(id)   { return parseFloat(document.getElementById(id).value) || 0; }
+
+// ── MOVIMENTOS ──────────────────────────────────────
+function adicionarMovimento(dados){
+  const id = ++movIdCounter;
+  movimentos.push({ id, tipo: dados?.tipo||'deposito', corretora: dados?.corretora||'pepperstone', valor: dados?.valor||0, desc: dados?.desc||'' });
+  renderMovimentos();
+  calcular();
+}
+
+function removerMovimento(id){
+  movimentos = movimentos.filter(m => m.id !== id);
+  renderMovimentos();
+  calcular();
+}
+
+function renderMovimentos(){
+  const tbody = document.getElementById('movBody');
+  if(!movimentos.length){
+    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);font-size:11px;padding:12px 10px">Nenhuma movimentação registrada.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = movimentos.map(m => `
+    <tr>
+      <td>
+        <select onchange="updateMov(${m.id},'tipo',this.value)" style="background:${m.tipo==='deposito'?'var(--accent-dim)':'var(--danger-dim)'}">
+          <option value="deposito"  ${m.tipo==='deposito' ?'selected':''}>⬆ Depósito</option>
+          <option value="saque"     ${m.tipo==='saque'    ?'selected':''}>⬇ Saque</option>
+        </select>
+      </td>
+      <td>
+        <select onchange="updateMov(${m.id},'corretora',this.value)">
+          <option value="pepperstone"  ${m.corretora==='pepperstone' ?'selected':''}>Pepperstone</option>
+          <option value="zero"         ${m.corretora==='zero'        ?'selected':''}>Zero Markets</option>
+          <option value="tickmill"     ${m.corretora==='tickmill'    ?'selected':''}>Tickmill</option>
+          <option value="activetrades" ${m.corretora==='activetrades'?'selected':''}>ActiveTrades</option>
+        </select>
+      </td>
+      <td><input type="number" min="0" step="0.01" placeholder="0,00" value="${m.valor||''}" oninput="updateMov(${m.id},'valor',this.value)" /></td>
+      <td><input type="text" placeholder="Opcional..." value="${m.desc}" oninput="updateMov(${m.id},'desc',this.value)" /></td>
+      <td><button class="del-btn" onclick="removerMovimento(${m.id})">×</button></td>
+    </tr>
+  `).join('');
+}
+
+function updateMov(id, campo, valor){
+  const m = movimentos.find(x => x.id === id);
+  if(!m) return;
+  if(campo === 'valor') m.valor = parseFloat(valor)||0;
+  else m[campo] = valor;
+  // re-render select colors sem recriar tudo
+  calcular();
+}
+
+function totaisMovimentos(){
+  let dep = 0, saq = 0;
+  movimentos.forEach(m => {
+    if(m.tipo === 'deposito') dep += m.valor;
+    else saq += m.valor;
+  });
+  return { dep, saq };
+}
+
+// ── CALCULAR ─────────────────────────────────────────
+function calcular(){
+  const mes = parseInt(document.getElementById('selMes').value);
+  const ano = document.getElementById('selAno').value;
+  document.getElementById('badgeTexto').textContent = MESES[mes] + ' / ' + ano;
+
+  // resultado operacional
+  const bruto = n('cfdResultado');
+  const taxas = n('cfdTaxas');
+  const liq   = bruto - taxas;
+
+  const el = document.getElementById('cfdResMes');
+  el.className = 'rrow ' + (liq > 0 ? 'pos' : liq < 0 ? 'neg' : 'neutral');
+  el.querySelector('.rvalue').textContent = fmtN(liq);
+  document.getElementById('cfdResultado').className = bruto > 0 ? 'pos' : bruto < 0 ? 'neg' : '';
+
+  // movimentos
+  const { dep, saq } = totaisMovimentos();
+  const saldo = dep - saq;
+  document.getElementById('movResDepositos').querySelector('.rvalue').textContent = fmt(dep);
+  document.getElementById('movResSaques').querySelector('.rvalue').textContent    = fmt(saq);
+  const tagSaldo = document.getElementById('tagSaldoMov');
+  tagSaldo.textContent = 'Saldo: ' + fmtN(saldo);
+  tagSaldo.className   = 'tag ' + (saldo >= 0 ? 'tag-green' : 'tag-danger');
+
+  renderAnual();
+  localStorage.setItem('apuracao_draft', JSON.stringify(capturarDados()));
+}
+
+// ── SALVAR / CARREGAR ────────────────────────────────
+function capturarDados(){
+  return {
+    mes: parseInt(document.getElementById('selMes').value),
+    ano: document.getElementById('selAno').value,
+    cfdCorretora: document.getElementById('cfdCorretora').value,
+    cfdResultado: n('cfdResultado'),
+    cfdTaxas:     n('cfdTaxas'),
+    cfdObs:       document.getElementById('cfdObs').value,
+    movimentos:   movimentos.map(m => ({tipo:m.tipo, corretora:m.corretora, valor:m.valor, desc:m.desc}))
+  };
+}
+
+function trocarMes(){
+  const mes   = parseInt(document.getElementById('selMes').value);
+  const ano   = document.getElementById('selAno').value;
+  const key   = 'apuracao_' + ano + '_' + String(mes).padStart(2,'0');
+  const salvo = localStorage.getItem(key);
+
+  // resetar movimentos
+  movimentos = []; movIdCounter = 0;
+  document.getElementById('cfdResultado').value = '';
+  document.getElementById('cfdTaxas').value     = '';
+  document.getElementById('cfdObs').value       = '';
+
+  if(salvo){
+    const d = JSON.parse(salvo);
+    document.getElementById('cfdResultado').value = d.cfdResultado || '';
+    document.getElementById('cfdTaxas').value     = d.cfdTaxas     || '';
+    document.getElementById('cfdObs').value       = d.cfdObs       || '';
+    if(d.cfdCorretora) document.getElementById('cfdCorretora').value = d.cfdCorretora;
+    if(d.movimentos && Array.isArray(d.movimentos)){
+      d.movimentos.forEach(m => adicionarMovimento(m));
+      movimentos = movimentos; // já adicionados
+    }
+  }
+  renderMovimentos();
+  calcular();
+}
+
+function salvarMes(){
+  const d   = capturarDados();
+  const key = 'apuracao_' + d.ano + '_' + String(d.mes).padStart(2,'0');
+  localStorage.setItem(key, JSON.stringify(d));
+  const btn = event.target;
+  btn.textContent = '✅ Salvo!'; btn.style.background = '#16a34a';
+  setTimeout(()=>{ btn.textContent = '💾 Salvar Mês'; btn.style.background = ''; }, 1800);
+  renderHistorico(); renderAnual();
+}
+
+// ── PAINEL ANUAL ─────────────────────────────────────
+function renderAnual(){
+  const ano      = document.getElementById('selAnoCFD').value;
+  const mesAtual = parseInt(document.getElementById('selMes').value);
+  const anoAtual = document.getElementById('selAno').value;
+
+  let totBruto = 0, totTaxas = 0, totDep = 0, totSaq = 0;
+  let html = '';
+
+  for(let m = 1; m <= 12; m++){
+    const isAtivo = (m === mesAtual && ano === anoAtual);
+    let bruto = 0, taxas = 0, dep = 0, saq = 0;
+
+    if(isAtivo){
+      bruto = n('cfdResultado');
+      taxas = n('cfdTaxas');
+      const t = totaisMovimentos(); dep = t.dep; saq = t.saq;
+    } else {
+      const salvo = localStorage.getItem('apuracao_' + ano + '_' + String(m).padStart(2,'0'));
+      if(salvo){
+        const d = JSON.parse(salvo);
+        bruto = d.cfdResultado||0; taxas = d.cfdTaxas||0;
+        if(d.movimentos) d.movimentos.forEach(mv => { if(mv.tipo==='deposito') dep+=mv.valor; else saq+=mv.valor; });
+      }
+    }
+
+    const liq = bruto - taxas;
+    totBruto += bruto; totTaxas += taxas; totDep += dep; totSaq += saq;
+
+    const cor   = liq > 0 ? 'var(--accent)' : liq < 0 ? 'var(--danger)' : 'var(--muted)';
+    const vazio = bruto === 0 && taxas === 0;
+    const temMov = dep > 0 || saq > 0;
+    html += `<div class="mes-item${isAtivo?' ativo':''}">
+      <div class="mes-nome">${MESES[m]}${isAtivo?' ●':''}</div>
+      <div class="mes-val" style="color:${vazio?'var(--muted)':cor}">${vazio?'—':fmtN(liq)}</div>
+      ${temMov ? `<div class="mes-sub">↑${fmt(dep).replace('R$ ','')} ↓${fmt(saq).replace('R$ ','')}</div>` : ''}
+    </div>`;
+  }
+  document.getElementById('mesesGrid').innerHTML = html;
+
+  const totLiq = totBruto - totTaxas;
+  const totIR  = totLiq > 0 ? totLiq * 0.15 : 0;
+
+  const set = (id, val, cor) => { const el = document.getElementById(id); el.textContent = val; el.style.color = cor; };
+  set('anualBruto',   fmtN(totBruto),  totBruto  > 0 ? 'var(--accent)' : totBruto  < 0 ? 'var(--danger)' : 'var(--muted)');
+  set('anualTaxas',   fmt(totTaxas),   totTaxas  > 0 ? 'var(--danger)' : 'var(--muted)');
+  set('anualLiquido', fmtN(totLiq),    totLiq    > 0 ? 'var(--accent)' : totLiq    < 0 ? 'var(--danger)' : 'var(--muted)');
+  set('anualDepositos', fmt(totDep),   totDep    > 0 ? 'var(--accent)' : 'var(--muted)');
+  set('anualSaques',    fmt(totSaq),   totSaq    > 0 ? 'var(--danger)' : 'var(--muted)');
+  set('totalIR', totIR > 0 ? fmt(totIR) : 'R$ 0,00', totIR > 0 ? 'var(--orange)' : 'var(--muted)');
+
+  const row = document.getElementById('totalRow');
+  row.style.background  = totIR > 0 ? 'var(--orange-dim)' : 'var(--surface2)';
+  row.style.borderColor = totIR > 0 ? '#d95e0033' : 'var(--border)';
+}
+
+// ── HISTÓRICO ─────────────────────────────────────────
+function verHistorico(){
+  const sec = document.getElementById('secaoHistorico');
+  sec.style.display = sec.style.display === 'none' ? 'block' : 'none';
+  if(sec.style.display === 'block'){ renderHistorico(); sec.scrollIntoView({behavior:'smooth'}); }
+}
+
+function renderHistorico(){
+  const tbody = document.getElementById('histBody');
+  const keys  = Object.keys(localStorage).filter(k => k.startsWith('apuracao_2')).sort().reverse();
+  if(!keys.length){
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div>📂</div>Nenhum mês salvo ainda.</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = keys.map(k => {
+    const d     = JSON.parse(localStorage.getItem(k));
+    const bruto = d.cfdResultado||0, taxas = d.cfdTaxas||0;
+    const liq   = bruto - taxas;
+    let dep = 0, saq = 0;
+    if(d.movimentos) d.movimentos.forEach(m => { if(m.tipo==='deposito') dep+=m.valor; else saq+=m.valor; });
+    const corLiq = liq > 0 ? 'var(--accent)' : liq < 0 ? 'var(--danger)' : 'var(--muted)';
+    return `<tr>
+      <td><b>${MESES[d.mes]}/${d.ano}</b></td>
+      <td style="color:var(--muted2)">${CORRETORAS_NOME[d.cfdCorretora]||'—'}</td>
+      <td style="color:${bruto>0?'var(--accent)':bruto<0?'var(--danger)':'var(--muted)'}">${bruto!==0?fmtN(bruto):'—'}</td>
+      <td style="color:${taxas>0?'var(--danger)':'var(--muted)'}">${taxas>0?fmt(taxas):'—'}</td>
+      <td style="color:${corLiq}"><b>${fmtN(liq)}</b></td>
+      <td style="color:var(--accent)">${dep>0?fmt(dep):'—'}</td>
+      <td style="color:var(--danger)">${saq>0?fmt(saq):'—'}</td>
+      <td style="color:var(--muted);font-size:11px">${d.cfdObs||'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── EXPORTAR CSV ──────────────────────────────────────
+function exportarCSV(){
+  const keys = Object.keys(localStorage).filter(k => k.startsWith('apuracao_2')).sort();
+  if(!keys.length){ alert('Nenhum mês salvo para exportar.'); return; }
+  const linhas = ['Mes,Ano,Corretora,Resultado_Bruto,Taxas,Lucro_Liquido,Depositos,Saques,Observacao'];
+  keys.forEach(k => {
+    const d = JSON.parse(localStorage.getItem(k));
+    const liq = (d.cfdResultado||0)-(d.cfdTaxas||0);
+    let dep=0, saq=0;
+    if(d.movimentos) d.movimentos.forEach(m => { if(m.tipo==='deposito') dep+=m.valor; else saq+=m.valor; });
+    linhas.push([d.mes,d.ano,d.cfdCorretora||'',(d.cfdResultado||0).toFixed(2),(d.cfdTaxas||0).toFixed(2),liq.toFixed(2),dep.toFixed(2),saq.toFixed(2),'"'+(d.cfdObs||'')+'"'].join(','));
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([linhas.join('\n')],{type:'text/csv;charset=utf-8;'}));
+  a.download = 'cfd_ir_' + new Date().getFullYear() + '.csv';
+  a.click();
+}
+
+// ── INIT ─────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  const agora = new Date();
+  document.getElementById('selMes').value    = agora.getMonth() + 1;
+  document.getElementById('selAno').value    = agora.getFullYear();
+  document.getElementById('selAnoCFD').value = agora.getFullYear();
+  renderMovimentos();
+  trocarMes();
+  renderAnual();
+});
+</script>
+</body>
+</html>
